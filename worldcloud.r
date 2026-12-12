@@ -1,4 +1,5 @@
 library(tidyverse)
+source("wordcloud2_linki.r")
 
 paleta <- colorRampPalette(c("#e2664b", "white"))
 
@@ -10,19 +11,32 @@ odslony <- read_csv("odslony.csv") |>
   )
 
 # Wszystkie
-odslony |>
-  select(-c(liczba_odslon, litera)) |>
-  wordcloud2::wordcloud2(
-    0.5,
+chmura_wszystkie <- odslony |>
+  wordcloud2_z_linkami(
+    sqrt_lo,
+    size = 0.5,
     color = rep_len(paleta(5), nrow(odslony)),
     backgroundColor = "#333333"
   )
 
-odslony |>
-  top_n(100) |>
-  select(-c(liczba_odslon, litera)) |>
-  wordcloud2::wordcloud2(
-    0.5,
+chmura_wszystkie
+
+# Top 100
+chmura_top100 <- odslony |>
+  slice_max(liczba_odslon, n = 100) |>
+  wordcloud2_z_linkami(
+    sqrt_lo,
+    size = 0.5,
     color = rep_len(paleta(5), nrow(odslony)),
     backgroundColor = "#333333"
   )
+
+chmura_top100
+
+# Linki otwierają się w nowej karcie; podgląd w edytorze może je blokować,
+# więc najpewniej sprawdzić chmurę w przeglądarce
+htmlwidgets::saveWidget(
+  chmura_wszystkie,
+  "wordcloud.html",
+  selfcontained = FALSE
+)
