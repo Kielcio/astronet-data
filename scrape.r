@@ -1,4 +1,4 @@
-# Scrapowanie astrosłownika: słówka i liczba odsłon ---------------------------
+# Scrapowanie astrosłownika: słówka, linki i liczba odsłon --------------------
 
 library(rvest)
 library(dplyr)
@@ -20,16 +20,16 @@ linki <- read_html(url_slownika) |>
 
 slowka <- tibble(
   slowo = html_text2(linki),
-  url = html_attr(linki, "href")
+  link = html_attr(linki, "href")
 ) |>
-  distinct(url, .keep_all = TRUE)
+  distinct(link, .keep_all = TRUE)
 
 # 2. Liczba odsłon z podstrony słówka -----------------------------------------
 
-pobierz_odslony <- function(url) {
+pobierz_odslony <- function(link) {
   Sys.sleep(pauza_s)
 
-  read_html(url) |>
+  read_html(link) |>
     html_element(selektor_odslon) |>
     html_attr("title") |> # np. "1371 odsłon"
     str_extract("\\d+") |>
@@ -47,9 +47,9 @@ pobierz_odslony_bezpiecznie <- possibly(
 
 odslony <- slowka |>
   mutate(
-    liczba_odslon = map_int(url, pobierz_odslony_bezpiecznie, .progress = TRUE)
+    liczba_odslon = map_int(link, pobierz_odslony_bezpiecznie, .progress = TRUE)
   ) |>
-  select(slowo, liczba_odslon) |>
+  select(slowo, liczba_odslon, link) |>
   arrange(desc(liczba_odslon))
 
 write_csv(odslony, "odslony.csv")
