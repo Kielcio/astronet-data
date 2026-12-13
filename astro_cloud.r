@@ -12,7 +12,7 @@ library(tidyverse)
 
 # Ustawienia --------------------------------------------------------------------
 
-n_slow <- 300 # ile najpopularniejszych słówek pokazać
+n_slow <- 20 # ile najpopularniejszych słówek pokazać
 paleta <- colorRampPalette(c("#e2664b", "white")) # tryb nocny (.astromode)
 paleta_jasna <- colorRampPalette(c("#cb2f10", "#f5a15f")) # tryb jasny
 
@@ -35,12 +35,15 @@ katalog_wyniku <- "wynik"
 
 # Dane --------------------------------------------------------------------------
 
-slowa <- read_csv("odslony.csv", show_col_types = FALSE) |>
-  slice_min(liczba_odslon, n = n_slow, with_ties = FALSE)
+slowa <- read_csv("odslony.csv", show_col_types = FALSE)
 slowa <- slowa |>
-  arrange(liczba_odslon) |>
+  slice_min(liczba_odslon, n = (nrow(slowa) - n_slow), with_ties = FALSE) |>
+  arrange(desc(liczba_odslon)) |>
   mutate(
-    waga = sort(rnbinom(nrow(slowa), size = 1, prob = 0.4), decreasing = TRUE),
+    waga = sort(
+      rnbinom(nrow(slowa) - n_slow, size = 1, prob = 0.4),
+      decreasing = TRUE
+    ),
     waga = (waga - min(waga)) / (max(waga) - min(waga))**0.4,
     kolor = rep_len(paleta(5), n()),
     kolor_jasny = rep_len(paleta_jasna(5), n())
