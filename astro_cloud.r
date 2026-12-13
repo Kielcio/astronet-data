@@ -25,7 +25,10 @@ ustawienia <- list(
   min_obrot = -pi / 6,
   max_obrot = pi / 6,
   udzial_obroconych = 0.3,
-  tlo = "rgba(0, 0, 0, 0)" # przezroczyste, widać tło strony
+  tlo = "rgba(0, 0, 0, 0)", # przezroczyste, widać tło strony
+  # wagi losowane w przeglądarce przy każdym wczytaniu: rnbinom(size, prob),
+  # potem skalowane do 0-1 i podnoszone do potęgi `wykladnik`
+  losowanie = list(size = 1, prob = 0.4, wykladnik = 0.4)
 )
 wysokosc_px <- 300
 kolor_podswietlenia <- "rgba(255, 255, 255, 0.15)"
@@ -40,11 +43,6 @@ slowa <- slowa |>
   slice_min(liczba_odslon, n = (nrow(slowa) - n_slow), with_ties = FALSE) |>
   arrange(desc(liczba_odslon)) |>
   mutate(
-    waga = sort(
-      rnbinom(nrow(slowa) - n_slow, size = 1, prob = 0.4),
-      decreasing = TRUE
-    ),
-    waga = (waga - min(waga)) / (max(waga) - min(waga))**0.4,
     kolor = rep_len(paleta(5), n()),
     kolor_jasny = rep_len(paleta_jasna(5), n())
   )
@@ -64,7 +62,6 @@ konfiguracja <- c(
       slowa,
       slowo,
       link,
-      waga,
       kolor,
       kolor_jasny,
       odslony = liczba_odslon

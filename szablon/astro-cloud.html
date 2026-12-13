@@ -68,6 +68,25 @@ __WORDCLOUD_JS__
   var poSlowie = {};
   cfg.slowa.forEach(function (s) { poSlowie[s.slowo] = s; });
 
+  // Losowe wagi, nowe przy każdym wczytaniu strony. rnbinom(size, prob) dla
+  // całkowitego size = suma size losowań z rozkładu geometrycznego.
+  function rnbinom(size, prob) {
+    var x = 0;
+    for (var i = 0; i < size; i++) {
+      x += Math.floor(Math.log(1 - Math.random()) / Math.log(1 - prob));
+    }
+    return x;
+  }
+  var los = cfg.losowanie;
+  var surowe = cfg.slowa.map(function () { return rnbinom(los.size, los.prob); });
+  var min = Math.min.apply(null, surowe);
+  var zakres = Math.max.apply(null, surowe) - min || 1;
+  cfg.slowa.forEach(function (s, i) { s.waga = (surowe[i] - min) / Math.pow(zakres, los.wykladnik); });
+  // wordcloud2.js układa słowa w kolejności listy: największe muszą iść pierwsze
+  var lista = cfg.slowa
+    .map(function (s) { return [s.slowo, s.waga]; })
+    .sort(function (a, b) { return b[1] - a[1]; });
+
   // tryb nocny strony = klasa .astromode na <html>
   function trybNocny() { return document.documentElement.classList.contains('astromode'); }
 
@@ -135,7 +154,7 @@ __WORDCLOUD_JS__
 
     wskaz(null);
     WordCloud(canvas, {
-      list: cfg.slowa.map(function (s) { return [s.slowo, s.waga]; }),
+      list: lista,
       fontFamily: window.getComputedStyle(kontener).fontFamily,
       fontWeight: cfg.font_weight,
       color: function (slowo) { return trybNocny() ? poSlowie[slowo].kolor : poSlowie[slowo].kolor_jasny; },
