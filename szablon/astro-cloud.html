@@ -26,6 +26,7 @@
   border-radius: 4px;
   background: __KOLOR_PODSWIETLENIA__;
 }
+html:not(.astromode) #astro-cloud .ac-podswietlenie { background: rgba(0, 0, 0, 0.08); }
 
 /* lista linków dla czytników ekranu i wyszukiwarek, niewidoczna na ekranie */
 #astro-cloud .ac-lista {
@@ -66,6 +67,9 @@ __WORDCLOUD_JS__
   var podswietlenie = kontener.querySelector('.ac-podswietlenie');
   var poSlowie = {};
   cfg.slowa.forEach(function (s) { poSlowie[s.slowo] = s; });
+
+  // tryb nocny strony = klasa .astromode na <html>
+  function trybNocny() { return document.documentElement.classList.contains('astromode'); }
 
   var wskazane = null; // słowo pod kursorem
   var narysowanaSzerokosc = 0;
@@ -134,7 +138,7 @@ __WORDCLOUD_JS__
       list: cfg.slowa.map(function (s) { return [s.slowo, s.waga]; }),
       fontFamily: window.getComputedStyle(kontener).fontFamily,
       fontWeight: cfg.font_weight,
-      color: function (slowo) { return poSlowie[slowo].kolor; },
+      color: function (slowo) { return trybNocny() ? poSlowie[slowo].kolor : poSlowie[slowo].kolor_jasny; },
       backgroundColor: cfg.tlo,
       weightFactor: function (waga) { return (minFont + (maxFont - minFont) * waga) * dpr; },
       gridSize: Math.round(cfg.odstep * dpr),
@@ -150,6 +154,15 @@ __WORDCLOUD_JS__
   // rysujemy po wczytaniu czcionek strony i ponownie po zmianie szerokości
   var start = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
   start.then(rysuj);
+
+  // przełączenie trybu na stronie: przerysuj w nowych kolorach
+  var nocny = trybNocny();
+  new MutationObserver(function () {
+    if (trybNocny() === nocny) return;
+    nocny = trybNocny();
+    narysowanaSzerokosc = 0;
+    rysuj();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   if (window.ResizeObserver) {
     var opoznienie;

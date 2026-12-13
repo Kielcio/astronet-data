@@ -13,7 +13,8 @@ library(tidyverse)
 # Ustawienia --------------------------------------------------------------------
 
 n_slow <- 300 # ile najpopularniejszych słówek pokazać
-paleta <- colorRampPalette(c("#e2664b", "white"))
+paleta <- colorRampPalette(c("#e2664b", "white")) # tryb nocny (.astromode)
+paleta_jasna <- colorRampPalette(c("#cb2f10", "#f5a15f")) # tryb jasny
 
 ustawienia <- list(
   min_font = 11, # px, najmniejsze słowo
@@ -37,9 +38,12 @@ katalog_wyniku <- "wynik"
 slowa <- read_csv("odslony.csv", show_col_types = FALSE) |>
   slice_min(liczba_odslon, n = n_slow, with_ties = FALSE)
 slowa <- slowa |>
+  arrange(liczba_odslon) |>
   mutate(
-    waga = rnbinom(nrow(slowa), size = 1, prob = 0.4),
-    kolor = rep_len(paleta(5), n())
+    waga = sort(rnbinom(nrow(slowa), size = 1, prob = 0.4), decreasing = TRUE),
+    waga = (waga - min(waga)) / (max(waga) - min(waga))**0.4,
+    kolor = rep_len(paleta(5), n()),
+    kolor_jasny = rep_len(paleta_jasna(5), n())
   )
 
 # Składanie fragmentu ------------------------------------------------------------
@@ -52,7 +56,17 @@ do_skryptu <- function(x) {
 
 konfiguracja <- c(
   ustawienia,
-  list(slowa = select(slowa, slowo, link, waga, kolor, odslony = liczba_odslon))
+  list(
+    slowa = select(
+      slowa,
+      slowo,
+      link,
+      waga,
+      kolor,
+      kolor_jasny,
+      odslony = liczba_odslon
+    )
+  )
 )
 
 lista_linkow <- str_glue(
@@ -105,13 +119,14 @@ fragment <- reduce2(
 dir.create(katalog_wyniku, showWarnings = FALSE)
 write_file(fragment, file.path(katalog_wyniku, "astro-cloud.html"))
 
-# podgląd: ciemne tło i kolumna o szerokości zbliżonej do tej na stronie
+# podgląd: przycisk przełącza tryb jak na stronie; kolumna o szerokości zbliżonej do tej na stronie
 podglad <- str_c(
   '<!DOCTYPE html>\n<html lang="pl">\n<head>\n<meta charset="utf-8">\n',
   "<title>Podgląd chmury astrosłownika</title>\n",
-  "<style>body { background: #1b1b1b; font-family: sans-serif; }",
+  "<style>body { font-family: sans-serif; } .astromode body { background: #1b1b1b; }",
   " .kolumna { max-width: 520px; margin: 0 auto; }</style>\n",
-  '</head>\n<body>\n<div class="kolumna">\n',
+  '</head>\n<body>\n<button onclick="document.documentElement.classList.toggle(\'astromode\')">Tryb nocny</button>\n',
+  '<div class="kolumna">\n',
   fragment,
   "\n</div>\n</body>\n</html>\n"
 )
