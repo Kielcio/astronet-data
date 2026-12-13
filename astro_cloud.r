@@ -38,9 +38,7 @@ slowa <- read_csv("odslony.csv", show_col_types = FALSE) |>
   slice_min(liczba_odslon, n = n_slow, with_ties = FALSE)
 slowa <- slowa |>
   mutate(
-    waga = ((max(slowa$liczba_odslon) - liczba_odslon)**5 / 300)**5,
-    # 0 = najmniej, 1 = najwięcej odsłon; skala pierwiastkowa jak w worldcloud.r
-    waga = (waga - min(waga)) / (max(waga) - min(waga)),
+    waga = rnbinom(nrow(slowa), size = 1, prob = 0.4),
     kolor = rep_len(paleta(5), n())
   )
 
