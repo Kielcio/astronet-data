@@ -1,77 +1,63 @@
+<!-- beautify ignore:start -->
 <!--
   Chmura słów z astrosłownika (rozmiar = liczba odsłon).
-  Wygenerowano {{DATA}} skryptem astro_cloud.r. Nie edytować ręcznie.
+  Wygenerowano __DATA__ skryptem astro_cloud.r. Nie edytować ręcznie.
   Fragment do wklejenia w widżet „HTML” Elementora; nie wymaga innych plików.
   Biblioteka: wordcloud2.js (c) Tim Chien, licencja MIT.
 -->
 <style>
-  #astro-cloud {
-    position: relative;
-    width: 100%;
+#astro-cloud {
+  position: relative;
+  width: 100%;
+  height: __WYSOKOSC__px;
+  margin: 40px auto;
+}
 
-    height: {
-        {
-        WYSOKOSC
-      }
-    }
+#astro-cloud canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 
-    px;
-    margin: 40px auto;
-  }
+#astro-cloud .ac-podswietlenie {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  border-radius: 4px;
+  background: __KOLOR_PODSWIETLENIA__;
+}
 
-  #astro-cloud canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  #astro-cloud .ac-podswietlenie {
-    display: none;
-    position: absolute;
-    pointer-events: none;
-    border-radius: 4px;
-
-    background: {
-        {
-        KOLOR_PODSWIETLENIA
-      }
-    }
-
-    ;
-  }
-
-  /* lista linków dla czytników ekranu i wyszukiwarek, niewidoczna na ekranie */
-  #astro-cloud .ac-lista {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
+/* lista linków dla czytników ekranu i wyszukiwarek, niewidoczna na ekranie */
+#astro-cloud .ac-lista {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 </style>
 
 <div id="astro-cloud">
   <canvas aria-hidden="true"></canvas>
   <div class="ac-podswietlenie"></div>
   <ul class="ac-lista">
-    {{LISTA}}
+__LISTA__
   </ul>
 </div>
 
 <script>
-  /* wordcloud2.js; zasłonięte define/module, żeby zawsze trafił do window.WordCloud */
-  (function (define, module) {
-    { { WORDCLOUD_JS } }
-  }).call(window);
+/* wordcloud2.js; zasłonięte define/module, żeby zawsze trafił do window.WordCloud */
+(function (define, module) {
+__WORDCLOUD_JS__
+}).call(window);
 </script>
 
 <script>
-  (function () {
-    'use strict';
+(function () {
+  'use strict';
 
-    var cfg = {{ KONFIGURACJA }
-  };
+  var cfg = __KONFIGURACJA__;
 
   var kontener = document.getElementById('astro-cloud');
   if (!kontener || !window.WordCloud || !WordCloud.isSupported) return;
@@ -172,5 +158,6 @@
       opoznienie = setTimeout(rysuj, 200);
     }).observe(kontener);
   }
-}) ();
+})();
 </script>
+<!-- beautify ignore:end -->
