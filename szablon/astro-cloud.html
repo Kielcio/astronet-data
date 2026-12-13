@@ -1,0 +1,176 @@
+<!--
+  Chmura słów z astrosłownika (rozmiar = liczba odsłon).
+  Wygenerowano {{DATA}} skryptem astro_cloud.r. Nie edytować ręcznie.
+  Fragment do wklejenia w widżet „HTML” Elementora; nie wymaga innych plików.
+  Biblioteka: wordcloud2.js (c) Tim Chien, licencja MIT.
+-->
+<style>
+  #astro-cloud {
+    position: relative;
+    width: 100%;
+
+    height: {
+        {
+        WYSOKOSC
+      }
+    }
+
+    px;
+    margin: 40px auto;
+  }
+
+  #astro-cloud canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  #astro-cloud .ac-podswietlenie {
+    display: none;
+    position: absolute;
+    pointer-events: none;
+    border-radius: 4px;
+
+    background: {
+        {
+        KOLOR_PODSWIETLENIA
+      }
+    }
+
+    ;
+  }
+
+  /* lista linków dla czytników ekranu i wyszukiwarek, niewidoczna na ekranie */
+  #astro-cloud .ac-lista {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+</style>
+
+<div id="astro-cloud">
+  <canvas aria-hidden="true"></canvas>
+  <div class="ac-podswietlenie"></div>
+  <ul class="ac-lista">
+    {{LISTA}}
+  </ul>
+</div>
+
+<script>
+  /* wordcloud2.js; zasłonięte define/module, żeby zawsze trafił do window.WordCloud */
+  (function (define, module) {
+    { { WORDCLOUD_JS } }
+  }).call(window);
+</script>
+
+<script>
+  (function () {
+    'use strict';
+
+    var cfg = {{ KONFIGURACJA }
+  };
+
+  var kontener = document.getElementById('astro-cloud');
+  if (!kontener || !window.WordCloud || !WordCloud.isSupported) return;
+
+  var canvas = kontener.querySelector('canvas');
+  var podswietlenie = kontener.querySelector('.ac-podswietlenie');
+  var poSlowie = {};
+  cfg.slowa.forEach(function (s) { poSlowie[s.slowo] = s; });
+
+  var wskazane = null; // słowo pod kursorem
+  var narysowanaSzerokosc = 0;
+
+  function wskaz(item, wymiary) {
+    wskazane = item ? poSlowie[item[0]] : null;
+
+    if (!wskazane) {
+      podswietlenie.style.display = 'none';
+      canvas.style.cursor = '';
+      canvas.removeAttribute('title');
+      return;
+    }
+
+    var skala = canvas.width / canvas.clientWidth; // devicePixelRatio
+    podswietlenie.style.left = wymiary.x / skala + 'px';
+    podswietlenie.style.top = wymiary.y / skala + 'px';
+    podswietlenie.style.width = wymiary.w / skala + 'px';
+    podswietlenie.style.height = wymiary.h / skala + 'px';
+    podswietlenie.style.display = 'block';
+    canvas.style.cursor = 'pointer';
+    canvas.title = wskazane.slowo + ': ' +
+      wskazane.odslony.toLocaleString('pl-PL') + ' odsłon';
+  }
+
+  // Kliknięcia obsługujemy sami, a nie opcją `click` biblioteki: ta blokuje
+  // przewijanie strony palcem nad chmurą. Dotknięcie i tak wywołuje
+  // mousemove przed click, więc `wskazane` jest aktualne.
+  canvas.addEventListener('click', function (evt) {
+    if (!wskazane) return;
+    if (evt.ctrlKey || evt.metaKey || evt.shiftKey) {
+      window.open(wskazane.link, '_blank', 'noopener');
+    } else {
+      window.location.href = wskazane.link;
+    }
+  });
+
+  canvas.addEventListener('auxclick', function (evt) { // środkowy przycisk
+    if (wskazane && evt.button === 1) window.open(wskazane.link, '_blank', 'noopener');
+  });
+
+  // biblioteka pamięta ostatnio wskazane słowo i po powrocie na nie nie woła
+  // ponownie `hover`, więc przy wyjściu tylko chowamy podświetlenie
+  canvas.addEventListener('mouseleave', function () {
+    podswietlenie.style.display = 'none';
+  });
+  canvas.addEventListener('mouseenter', function () {
+    if (wskazane) podswietlenie.style.display = 'block';
+  });
+
+  function rysuj() {
+    var szer = kontener.clientWidth;
+    var wys = kontener.clientHeight;
+    if (!szer || szer === narysowanaSzerokosc) return;
+    narysowanaSzerokosc = szer;
+
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(szer * dpr);
+    canvas.height = Math.round(wys * dpr);
+
+    var minFont = cfg.min_font;
+    var maxFont = Math.min(wys * cfg.max_font_wysokosci, szer * cfg.max_font_szerokosci);
+
+    wskaz(null);
+    WordCloud(canvas, {
+      list: cfg.slowa.map(function (s) { return [s.slowo, s.waga]; }),
+      fontFamily: window.getComputedStyle(kontener).fontFamily,
+      fontWeight: cfg.font_weight,
+      color: function (slowo) { return poSlowie[slowo].kolor; },
+      backgroundColor: cfg.tlo,
+      weightFactor: function (waga) { return (minFont + (maxFont - minFont) * waga) * dpr; },
+      gridSize: Math.round(cfg.odstep * dpr),
+      minRotation: cfg.min_obrot,
+      maxRotation: cfg.max_obrot,
+      rotateRatio: cfg.udzial_obroconych,
+      shape: 'circle',
+      ellipticity: wys / szer,
+      hover: wskaz
+    });
+  }
+
+  // rysujemy po wczytaniu czcionek strony i ponownie po zmianie szerokości
+  var start = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  start.then(rysuj);
+
+  if (window.ResizeObserver) {
+    var opoznienie;
+    new ResizeObserver(function () {
+      clearTimeout(opoznienie);
+      opoznienie = setTimeout(rysuj, 200);
+    }).observe(kontener);
+  }
+}) ();
+</script>

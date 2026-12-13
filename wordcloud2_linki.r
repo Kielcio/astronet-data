@@ -47,9 +47,15 @@ function(el, x, dane) {
 wordcloud2_z_linkami <- function(dane, waga, color = "random-dark", ...) {
   linki <- set_names(as.list(dane$link), dane$slowo)
 
-  dane |>
+  chmura <- dane |>
     select(slowo, {{ waga }}) |>
-    wordcloud2::wordcloud2(color = color, ...) |>
+    wordcloud2::wordcloud2(color = color, ...)
+
+  # wordcloud2 dokleja własny hook z błędem (niezdefiniowana zmienna `iii`);
+  # rzucony wyjątek zatrzymałby kolejne hooki, w tym nasz z obsługą kliknięć
+  chmura$jsHooks$render <- NULL
+
+  chmura |>
     htmlwidgets::onRender(
       js_klikalne_slowa,
       data = list(linki = linki, kolor = color)
