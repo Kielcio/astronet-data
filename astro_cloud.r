@@ -12,12 +12,12 @@ library(tidyverse)
 
 # Ustawienia --------------------------------------------------------------------
 
-n_slow <- 80 # ile najpopularniejszych słówek pokazać
+n_slow <- 300 # ile najpopularniejszych słówek pokazać
 paleta <- colorRampPalette(c("#e2664b", "white"))
 
 ustawienia <- list(
   min_font = 11, # px, najmniejsze słowo
-  max_font_wysokosci = 0.2, # największe słowo: ułamek wysokości chmury...
+  max_font_wysokosci = 0.1, # największe słowo: ułamek wysokości chmury...
   max_font_szerokosci = 0.1, # ...albo szerokości, co mniejsze
   font_weight = 700,
   odstep = 4, # px, siatka rozmieszczania słów (mniej = ciaśniej)
@@ -35,11 +35,12 @@ katalog_wyniku <- "wynik"
 # Dane --------------------------------------------------------------------------
 
 slowa <- read_csv("odslony.csv", show_col_types = FALSE) |>
-  slice_max(liczba_odslon, n = n_slow, with_ties = FALSE) |>
+  slice_min(liczba_odslon, n = n_slow, with_ties = FALSE)
+slowa <- slowa |>
   mutate(
-    sqrt_lo = sqrt(liczba_odslon),
+    waga = ((max(slowa$liczba_odslon) - liczba_odslon)**5 / 300)**5,
     # 0 = najmniej, 1 = najwięcej odsłon; skala pierwiastkowa jak w worldcloud.r
-    waga = (sqrt_lo - min(sqrt_lo)) / (max(sqrt_lo) - min(sqrt_lo)),
+    waga = (waga - min(waga)) / (max(waga) - min(waga)),
     kolor = rep_len(paleta(5), n())
   )
 
@@ -69,20 +70,37 @@ wordcloud_js <- system.file(
 ) |>
   read_file()
 
+# Znaczniki w szablonie mają postać __NAZWA__: to poprawne identyfikatory
+# w CSS i JS, więc formatery ich nie rozbijają.
+znaczniki <- c(
+  DATA = format(Sys.Date()),
+  WYSOKOSC = as.character(wysokosc_px),
+  KOLOR_PODSWIETLENIA = kolor_podswietlenia,
+  LISTA = lista_linkow,
+  WORDCLOUD_JS = wordcloud_js,
+  KONFIGURACJA = do_skryptu(konfiguracja)
+)
+
+szablon <- read_file(plik_szablonu)
+
+# każdy znacznik musi wystąpić w szablonie dokładnie raz
+liczba_wystapien <- str_count(
+  szablon,
+  fixed(str_c("__", names(znaczniki), "__"))
+)
+stopifnot(all(liczba_wystapien == 1))
+
 # str_replace() z fixed() wstawia zamiennik dosłownie
-wstaw <- function(tekst, znacznik, wartosc) {
-  str_replace(tekst, fixed(str_c("{{", znacznik, "}}")), wartosc)
-}
-
-fragment <- read_file(plik_szablonu) |>
-  wstaw("DATA", format(Sys.Date())) |>
-  wstaw("WYSOKOSC", as.character(wysokosc_px)) |>
-  wstaw("KOLOR_PODSWIETLENIA", kolor_podswietlenia) |>
-  wstaw("LISTA", lista_linkow) |>
-  wstaw("WORDCLOUD_JS", wordcloud_js) |>
-  wstaw("KONFIGURACJA", do_skryptu(konfiguracja))
-
-stopifnot(!str_detect(fragment, fixed("{{"))) # wszystkie znaczniki podmienione
+fragment <- reduce2(
+  names(znaczniki),
+  znaczniki,
+  \(tekst, nazwa, wartosc) {
+    str_replace(tekst, fixed(str_c("__", nazwa, "__")), wartosc)
+  },
+  .init = szablon
+) |>
+  # komentarze wyłączające formater są potrzebne tylko w szablonie
+  str_remove_all("<!-- beautify ignore:(start|end) -->\n")
 
 # Zapis -------------------------------------------------------------------------
 
